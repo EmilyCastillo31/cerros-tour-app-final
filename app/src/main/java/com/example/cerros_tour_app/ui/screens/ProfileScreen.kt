@@ -28,6 +28,11 @@ import com.example.cerros_tour_app.data.tours
 import com.example.cerros_tour_app.ui.theme.CerrostourappTheme
 import com.example.cerros_tour_app.ui.viewmodel.ProfileUiState
 import com.example.cerros_tour_app.ui.viewmodel.ProfileViewModel
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.runtime.rememberCoroutineScope
+import kotlinx.coroutines.launch
+import com.example.cerros_tour_app.data.local.TourDatabase
+import com.example.cerros_tour_app.data.repository.TourRepository
 
 /**
  * Perfil del usuario con datos reales de Firebase.
@@ -45,13 +50,33 @@ fun ProfileScreen(
     val uiState by viewModel.uiState.collectAsState()
 
     // Se recarga cada vez que la pantalla entra en composición (por ejemplo, tras cambiar de cuenta).
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
+
+    val tourRepository = remember {
+        TourRepository(
+            TourDatabase.getDatabase(context).tourDao()
+        )
+    }
     LaunchedEffect(Unit) { viewModel.loadProfile() }
 
     ProfileContent(
         uiState = uiState,
         onRetry = viewModel::loadProfile,
         onTourClick = onTourClick,
-        onRemoveFavorite = viewModel::removeFavorite,
+        onRemoveFavorite = { tourId ->
+            viewModel.removeFavorite(
+                tourId = tourId,
+                onSuccess = {
+                    scope.launch {
+                        tourRepository.updateFavorite(
+                            tourId = tourId,
+                            favorite = false
+                        )
+                    }
+                }
+            )
+        },
         onBack = onBack,
         onLogoutConfirmed = {
             viewModel.logout()

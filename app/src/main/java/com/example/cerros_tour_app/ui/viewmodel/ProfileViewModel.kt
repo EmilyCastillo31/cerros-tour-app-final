@@ -43,12 +43,25 @@ class ProfileViewModel(
         }
     }
 
-    fun removeFavorite(tourId: Int) {
+    fun removeFavorite(
+        tourId: Int,
+        onSuccess: () -> Unit = {}
+    ) {
         viewModelScope.launch {
             try {
-                repository.setFavorite(tourId, isFavorite = false)
+                repository.setFavorite(
+                    tourId,
+                    isFavorite = false
+                )
+
+                onSuccess()
+
             } catch (e: Exception) {
-                _uiState.update { it.copy(errorMessage = e.toFriendlyMessage()) }
+                _uiState.update {
+                    it.copy(
+                        errorMessage = e.toFriendlyMessage()
+                    )
+                }
             }
         }
     }

@@ -7,5 +7,6 @@ data class Tour(
     val detailedDescription: String,
     val image: Int,
     val gallery: List<Int>,
-    val pointsOfInterest: List<String>
+    val pointsOfInterest: List<String>,
+    val isFavorite: Boolean = false
 )
