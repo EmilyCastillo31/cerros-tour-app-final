@@ -31,7 +31,7 @@ fun BookingScreen(
     onContinue: (ReservationForm) -> Unit,
     onViewReservations: () -> Unit
 ) {
-    var selectedDate by remember { mutableStateOf("Sáb, 14 Nov") }
+    var selectedDate by remember { mutableStateOf("Sáb, 5 Dic") }
     var selectedTime by remember { mutableStateOf("8:00 a. m.") }
     var people by remember { mutableIntStateOf(2) }
 
@@ -177,7 +177,11 @@ fun BookingScreen(
             Spacer(Modifier.height(11.dp))
 
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                listOf("Vie, 13 Nov", "Sáb, 14 Nov", "Dom, 15 Nov").forEach { date ->
+                listOf(
+                    "Vie, 4 Dic",
+                    "Sáb, 5 Dic",
+                    "Dom, 6 Dic"
+                ).forEach { date ->
                     ChoiceChip(
                         text = date,
                         selected = selectedDate == date,
@@ -234,6 +238,7 @@ fun BookingScreen(
                             fontWeight = FontWeight.SemiBold,
                             fontSize = 14.sp
                         )
+
                         Text(
                             "Adultos",
                             color = BookingMuted,
@@ -280,6 +285,7 @@ fun BookingScreen(
                             color = BookingPurple,
                             fontSize = 12.sp
                         )
+
                         Text(
                             "$${totalPrice.toLong()}",
                             color = BookingPurple,
