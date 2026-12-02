@@ -1,3 +1,4 @@
+
 package com.example.cerros_tour_app.data.local
 
 import android.content.Context
@@ -5,16 +6,20 @@ import androidx.room.Database
 import androidx.room.Room
 import androidx.room.RoomDatabase
 import androidx.room.TypeConverters
+import com.example.cerros_tour_app.ui.data.local.ReservationDao
+import com.example.cerros_tour_app.ui.data.local.ReservationEntity
 
 @Database(
-    entities = [TourEntity::class],
-    version = 1,
+    entities = [TourEntity::class, ReservationEntity::class],
+    version = 2,
     exportSchema = false
 )
 @TypeConverters(TourConverters::class)
 abstract class TourDatabase : RoomDatabase() {
 
-    abstract fun tourDao(): TourDao //permite acceder a las funciones que creamos en el DAO.
+    abstract fun tourDao(): TourDao
+
+    abstract fun reservationDao(): ReservationDao
 
     companion object {
 
@@ -29,7 +34,9 @@ abstract class TourDatabase : RoomDatabase() {
                     context.applicationContext,
                     TourDatabase::class.java,
                     "cerros_tour_database"
-                ).build()
+                )
+                    .fallbackToDestructiveMigration()
+                    .build()
 
                 INSTANCE = instance
                 instance
