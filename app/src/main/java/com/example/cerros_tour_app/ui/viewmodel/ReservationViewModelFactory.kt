@@ -1,5 +1,5 @@
-package com.example.cerros_tour_app.ui.viewmodel
 
+package com.example.cerros_tour_app.ui.viewmodel
 
 import android.content.Context
 import androidx.lifecycle.ViewModel
@@ -7,7 +7,6 @@ import androidx.lifecycle.ViewModelProvider
 import com.example.cerros_tour_app.data.local.TourDatabase
 import com.example.cerros_tour_app.data.repository.AuthRepository
 import com.example.cerros_tour_app.ui.data.local.ReservationRepository
-import com.example.cerros_tour_app.ui.viewmodell.ReservationViewModel
 
 class ReservationViewModelFactory(
     private val context: Context
