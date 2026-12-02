@@ -1,3 +1,4 @@
+
 package com.example.cerros_tour_app.navigation
 
 import android.widget.Toast
@@ -90,6 +91,8 @@ fun AppNavigation(
         navController = navController,
         startDestination = startDestination
     ) {
+
+        // INICIO DE SESIÓN
         composable(Routes.LOGIN) {
             LoginScreen(
                 onLoginClick = {
@@ -101,6 +104,7 @@ fun AppNavigation(
             )
         }
 
+        // REGISTRO
         composable(Routes.REGISTER) {
             RegisterScreen(
                 onRegisterSuccess = {
@@ -114,6 +118,7 @@ fun AppNavigation(
             )
         }
 
+        // INICIO
         composable(Routes.HOME) {
             HomeScreen(
                 onTourClick = { tourId ->
@@ -138,8 +143,15 @@ fun AppNavigation(
             }
         }
 
+        // PERFIL DEL USUARIO
         composable(Routes.PROFILE) {
             ProfileScreen(
+                reservations = reservations,
+
+                onLoadReservations = {
+                    reservationViewModel.loadReservations()
+                },
+
                 onLogoutClick = {
                     navController.navigate(Routes.LOGIN) {
                         popUpTo(navController.graph.id) {
@@ -147,15 +159,18 @@ fun AppNavigation(
                         }
                     }
                 },
+
                 onTourClick = { tourId ->
                     navController.navigate(Routes.detail(tourId))
                 },
+
                 onBack = {
                     navController.popBackStack()
                 }
             )
         }
 
+        // DETALLE DEL TOUR
         composable(
             route = Routes.DETAIL,
             arguments = listOf(
@@ -164,8 +179,11 @@ fun AppNavigation(
                 }
             )
         ) { backStackEntry ->
+
             val tourId = backStackEntry.arguments?.getInt("tourId")
-            val selectedTour = savedTours.find { it.id == tourId }
+            val selectedTour = savedTours.find {
+                it.id == tourId
+            }
 
             if (selectedTour != null) {
                 val favoritesViewModel: FavoritesViewModel = viewModel()
@@ -194,12 +212,15 @@ fun AppNavigation(
                         favoritesViewModel.toggleFavorite(selectedTour.id)
                     },
                     onBookClick = {
-                        navController.navigate(Routes.booking(selectedTour.id))
+                        navController.navigate(
+                            Routes.booking(selectedTour.id)
+                        )
                     }
                 )
             }
         }
 
+        // RESERVAR TOUR
         composable(
             route = Routes.BOOKING,
             arguments = listOf(
@@ -208,8 +229,11 @@ fun AppNavigation(
                 }
             )
         ) { backStackEntry ->
+
             val tourId = backStackEntry.arguments?.getInt("tourId")
-            val selectedTour = savedTours.find { it.id == tourId }
+            val selectedTour = savedTours.find {
+                it.id == tourId
+            }
 
             if (selectedTour != null) {
                 BookingScreen(
@@ -244,6 +268,7 @@ fun AppNavigation(
             }
         }
 
+        // CONFIRMACIÓN DE RESERVA
         composable(Routes.CONFIRMATION) {
             val reservation = selectedReservation
 
@@ -267,6 +292,7 @@ fun AppNavigation(
             }
         }
 
+        // LISTA DE RESERVAS
         composable(Routes.RESERVATIONS) {
             ActiveReservationsScreen(
                 reservations = reservations,

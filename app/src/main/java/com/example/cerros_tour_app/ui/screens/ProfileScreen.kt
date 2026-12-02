@@ -1,3 +1,4 @@
+
 package com.example.cerros_tour_app.ui.screens
 
 import androidx.compose.foundation.Image
@@ -22,34 +23,30 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.viewmodel.compose.viewModel
-import com.example.cerros_tour_app.data.Tour
-import com.example.cerros_tour_app.data.model.UserProfile
-import com.example.cerros_tour_app.data.tours
-import com.example.cerros_tour_app.ui.theme.CerrostourappTheme
-import com.example.cerros_tour_app.ui.viewmodel.ProfileUiState
-import com.example.cerros_tour_app.ui.viewmodel.ProfileViewModel
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.runtime.rememberCoroutineScope
 import kotlinx.coroutines.launch
+import com.example.cerros_tour_app.data.Tour
+import com.example.cerros_tour_app.data.model.UserProfile
+import com.example.cerros_tour_app.data.tours
 import com.example.cerros_tour_app.data.local.TourDatabase
 import com.example.cerros_tour_app.data.repository.TourRepository
+import com.example.cerros_tour_app.ui.data.local.ReservationEntity
+import com.example.cerros_tour_app.ui.theme.CerrostourappTheme
+import com.example.cerros_tour_app.ui.viewmodel.ProfileUiState
+import com.example.cerros_tour_app.ui.viewmodel.ProfileViewModel
 
-/**
- * Perfil del usuario con datos reales de Firebase.
- * - onLogoutClick: se llama después de cerrar la sesión en Firebase.
- * - onTourClick: abre el detalle de un tour favorito.
- * - onBack: si se pasa, muestra el botón "Volver".
- */
 @Composable
 fun ProfileScreen(
     onLogoutClick: () -> Unit,
     onTourClick: (Int) -> Unit = {},
     onBack: (() -> Unit)? = null,
+    reservations: List<ReservationEntity>,
+    onLoadReservations: () -> Unit,
     viewModel: ProfileViewModel = viewModel()
 ) {
     val uiState by viewModel.uiState.collectAsState()
 
-    // Se recarga cada vez que la pantalla entra en composición (por ejemplo, tras cambiar de cuenta).
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
 
@@ -58,10 +55,15 @@ fun ProfileScreen(
             TourDatabase.getDatabase(context).tourDao()
         )
     }
-    LaunchedEffect(Unit) { viewModel.loadProfile() }
+
+    LaunchedEffect(Unit) {
+        viewModel.loadProfile()
+        onLoadReservations()
+    }
 
     ProfileContent(
         uiState = uiState,
+        reservations = reservations,
         onRetry = viewModel::loadProfile,
         onTourClick = onTourClick,
         onRemoveFavorite = { tourId ->
@@ -92,7 +94,8 @@ fun ProfileContent(
     onTourClick: (Int) -> Unit,
     onRemoveFavorite: (Int) -> Unit,
     onBack: (() -> Unit)?,
-    onLogoutConfirmed: () -> Unit
+    onLogoutConfirmed: () -> Unit,
+    reservations: List<ReservationEntity> = emptyList()
 ) {
     var showLogoutDialog by remember { mutableStateOf(false) }
 
@@ -101,15 +104,22 @@ fun ProfileContent(
         color = MaterialTheme.colorScheme.background
     ) {
         Column(modifier = Modifier.fillMaxSize()) {
+
             if (onBack != null) {
-                TextButton(onClick = onBack, modifier = Modifier.padding(start = 8.dp, top = 8.dp)) {
+                TextButton(
+                    onClick = onBack,
+                    modifier = Modifier.padding(start = 8.dp, top = 8.dp)
+                ) {
                     Text("← Volver")
                 }
             }
 
             when {
                 uiState.isLoading -> {
-                    Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                    Box(
+                        modifier = Modifier.fillMaxSize(),
+                        contentAlignment = Alignment.Center
+                    ) {
                         CircularProgressIndicator()
                     }
                 }
@@ -123,17 +133,30 @@ fun ProfileContent(
                         verticalArrangement = Arrangement.Center
                     ) {
                         Text(
-                            text = uiState.errorMessage ?: "No se pudo cargar tu perfil.",
+                            text = uiState.errorMessage
+                                ?: "No se pudo cargar tu perfil.",
                             color = MaterialTheme.colorScheme.error,
                             textAlign = TextAlign.Center
                         )
+
                         Spacer(modifier = Modifier.height(16.dp))
-                        Button(onClick = onRetry, shape = RoundedCornerShape(12.dp)) {
+
+                        Button(
+                            onClick = onRetry,
+                            shape = RoundedCornerShape(12.dp)
+                        ) {
                             Text("Reintentar")
                         }
+
                         Spacer(modifier = Modifier.height(8.dp))
-                        TextButton(onClick = { showLogoutDialog = true }) {
-                            Text("Cerrar Sesión", color = MaterialTheme.colorScheme.error)
+
+                        TextButton(
+                            onClick = { showLogoutDialog = true }
+                        ) {
+                            Text(
+                                "Cerrar Sesión",
+                                color = MaterialTheme.colorScheme.error
+                            )
                         }
                     }
                 }
@@ -142,9 +165,12 @@ fun ProfileContent(
                     ProfileDetails(
                         profile = uiState.profile,
                         errorMessage = uiState.errorMessage,
+                        reservations = reservations,
                         onTourClick = onTourClick,
                         onRemoveFavorite = onRemoveFavorite,
-                        onLogoutClick = { showLogoutDialog = true }
+                        onLogoutClick = {
+                            showLogoutDialog = true
+                        }
                     )
                 }
             }
@@ -153,19 +179,36 @@ fun ProfileContent(
 
     if (showLogoutDialog) {
         AlertDialog(
-            onDismissRequest = { showLogoutDialog = false },
-            title = { Text("Cerrar sesión") },
-            text = { Text("¿Seguro que quieres salir de tu cuenta?") },
+            onDismissRequest = {
+                showLogoutDialog = false
+            },
+            title = {
+                Text("Cerrar sesión")
+            },
+            text = {
+                Text("¿Seguro que quieres salir de tu cuenta?")
+            },
             confirmButton = {
-                TextButton(onClick = {
-                    showLogoutDialog = false
-                    onLogoutConfirmed()
-                }) {
-                    Text("Salir", color = MaterialTheme.colorScheme.error)
+                TextButton(
+                    onClick = {
+                        showLogoutDialog = false
+                        onLogoutConfirmed()
+                    }
+                ) {
+                    Text(
+                        "Salir",
+                        color = MaterialTheme.colorScheme.error
+                    )
                 }
             },
             dismissButton = {
-                TextButton(onClick = { showLogoutDialog = false }) { Text("Cancelar") }
+                TextButton(
+                    onClick = {
+                        showLogoutDialog = false
+                    }
+                ) {
+                    Text("Cancelar")
+                }
             }
         )
     }
@@ -175,12 +218,14 @@ fun ProfileContent(
 private fun ProfileDetails(
     profile: UserProfile,
     errorMessage: String?,
+    reservations: List<ReservationEntity>,
     onTourClick: (Int) -> Unit,
     onRemoveFavorite: (Int) -> Unit,
     onLogoutClick: () -> Unit
 ) {
-    // Cruza los id guardados en Firestore con el catálogo local (TourData.kt).
-    val favoriteTours = tours.filter { it.id in profile.favoriteIds }
+    val favoriteTours = tours.filter {
+        it.id in profile.favoriteIds
+    }
 
     Column(
         modifier = Modifier
@@ -207,7 +252,9 @@ private fun ProfileDetails(
         Spacer(modifier = Modifier.height(16.dp))
 
         Text(
-            text = profile.name.ifBlank { "Viajero de los cerros" },
+            text = profile.name.ifBlank {
+                "Viajero de los cerros"
+            },
             fontSize = 22.sp,
             fontWeight = FontWeight.Bold
         )
@@ -220,15 +267,19 @@ private fun ProfileDetails(
 
         Spacer(modifier = Modifier.height(32.dp))
 
+        // TARJETA DE TOURS FAVORITOS
         Card(
             modifier = Modifier.fillMaxWidth(),
             shape = RoundedCornerShape(12.dp)
         ) {
-            Column(modifier = Modifier.padding(16.dp)) {
+            Column(
+                modifier = Modifier.padding(16.dp)
+            ) {
                 Text(
                     text = "Tours favoritos (${favoriteTours.size})",
                     fontWeight = FontWeight.Bold
                 )
+
                 Spacer(modifier = Modifier.height(8.dp))
 
                 if (favoriteTours.isEmpty()) {
@@ -241,9 +292,87 @@ private fun ProfileDetails(
                     favoriteTours.forEach { tour ->
                         FavoriteTourRow(
                             tour = tour,
-                            onClick = { onTourClick(tour.id) },
-                            onRemove = { onRemoveFavorite(tour.id) }
+                            onClick = {
+                                onTourClick(tour.id)
+                            },
+                            onRemove = {
+                                onRemoveFavorite(tour.id)
+                            }
                         )
+                    }
+                }
+            }
+        }
+
+        Spacer(modifier = Modifier.height(20.dp))
+
+        // TARJETA DE RESERVAS
+        Card(
+            modifier = Modifier.fillMaxWidth(),
+            shape = RoundedCornerShape(12.dp)
+        ) {
+            Column(
+                modifier = Modifier.padding(16.dp)
+            ) {
+                Text(
+                    text = "Mis reservas (${reservations.size})",
+                    fontWeight = FontWeight.Bold
+                )
+
+                Spacer(modifier = Modifier.height(8.dp))
+
+                if (reservations.isEmpty()) {
+                    Text(
+                        text = "Todavía no tienes reservas. Cuando reserves un tour, aparecerá aquí.",
+                        color = Color.Gray,
+                        fontSize = 14.sp
+                    )
+                } else {
+                    reservations.forEach { reservation ->
+
+                        HorizontalDivider()
+
+                        Column(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(vertical = 12.dp)
+                        ) {
+                            Text(
+                                text = reservation.tourName,
+                                fontWeight = FontWeight.SemiBold,
+                                fontSize = 16.sp
+                            )
+
+                            Text(
+                                text = "Fecha: ${reservation.date}",
+                                fontSize = 13.sp,
+                                color = Color.Gray
+                            )
+
+                            Text(
+                                text = "Hora: ${reservation.time}",
+                                fontSize = 13.sp,
+                                color = Color.Gray
+                            )
+
+                            Text(
+                                text = "Personas: ${reservation.participants}",
+                                fontSize = 13.sp,
+                                color = Color.Gray
+                            )
+
+                            Text(
+                                text = "Total: ${reservation.totalPrice.toLong()} COP",
+                                fontWeight = FontWeight.Bold,
+                                color = MaterialTheme.colorScheme.primary
+                            )
+
+                            Text(
+                                text = "Estado: ${reservation.status}",
+                                fontSize = 12.sp,
+                                color = Color.Gray
+                            )
+                        }
                     }
                 }
             }
@@ -251,7 +380,12 @@ private fun ProfileDetails(
 
         errorMessage?.let {
             Spacer(modifier = Modifier.height(8.dp))
-            Text(text = it, color = MaterialTheme.colorScheme.error, fontSize = 14.sp)
+
+            Text(
+                text = it,
+                color = MaterialTheme.colorScheme.error,
+                fontSize = 14.sp
+            )
         }
 
         Spacer(modifier = Modifier.height(32.dp))
@@ -262,9 +396,14 @@ private fun ProfileDetails(
                 .fillMaxWidth()
                 .height(50.dp),
             shape = RoundedCornerShape(12.dp),
-            colors = ButtonDefaults.outlinedButtonColors(contentColor = MaterialTheme.colorScheme.error)
+            colors = ButtonDefaults.outlinedButtonColors(
+                contentColor = MaterialTheme.colorScheme.error
+            )
         ) {
-            Text(text = "Cerrar Sesión", fontSize = 16.sp)
+            Text(
+                text = "Cerrar Sesión",
+                fontSize = 16.sp
+            )
         }
     }
 }
@@ -291,13 +430,29 @@ private fun FavoriteTourRow(
                 .clip(RoundedCornerShape(10.dp)),
             contentScale = ContentScale.Crop
         )
+
         Spacer(modifier = Modifier.width(12.dp))
-        Column(modifier = Modifier.weight(1f)) {
-            Text(text = tour.name, fontWeight = FontWeight.SemiBold)
-            Text(text = tour.description, fontSize = 12.sp, color = Color.Gray)
+
+        Column(
+            modifier = Modifier.weight(1f)
+        ) {
+            Text(
+                text = tour.name,
+                fontWeight = FontWeight.SemiBold
+            )
+
+            Text(
+                text = tour.description,
+                fontSize = 12.sp,
+                color = Color.Gray
+            )
         }
+
         TextButton(onClick = onRemove) {
-            Text("Quitar", fontSize = 13.sp)
+            Text(
+                "Quitar",
+                fontSize = 13.sp
+            )
         }
     }
 }
@@ -332,7 +487,10 @@ fun ProfileScreenEmptyPreview() {
         ProfileContent(
             uiState = ProfileUiState(
                 isLoading = false,
-                profile = UserProfile(name = "Nuevo Usuario", email = "nuevo@correo.com")
+                profile = UserProfile(
+                    name = "Nuevo Usuario",
+                    email = "nuevo@correo.com"
+                )
             ),
             onRetry = {},
             onTourClick = {},
